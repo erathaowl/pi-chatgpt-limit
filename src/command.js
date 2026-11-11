@@ -454,9 +454,7 @@ export function registerChatGptLimitUsageCommand(pi, state, queueUpdate) {
               ? `\x1b[22;39m${ctx.ui.theme.fg(color, line)}`
               : `\x1b[22;37m${line}`
           }
-          return line.startsWith("pace: ")
-            ? `\x1b[22;37m${line}`
-            : ctx.ui.theme.fg("dim", line)
+          return ctx.ui.theme.fg("dim", line)
         })
         ctx.ui.notify(lines.join("\n"), "info")
       }

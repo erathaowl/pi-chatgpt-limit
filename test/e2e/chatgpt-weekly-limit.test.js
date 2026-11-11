@@ -1436,7 +1436,7 @@ ${expectBlock("Configure footer display mode")}`,
     assert.doesNotMatch(output, /\x1b\[22;39mprovider: openai-codex/)
     assert.match(output, /\x1b\[22;37m5-hour: 25% used/)
     assert.match(output, /\x1b\[22;37mweekly: 42% used/)
-    assert.match(output, /\x1b\[22;37mpace:/)
+    assert.doesNotMatch(output, /\x1b\[22;37mpace:/)
     assert.ok(server.requests.length > 0)
   } finally {
     await server.close()
@@ -1477,9 +1477,7 @@ test("usage command prints the same freshly loaded details as the menu without s
                   ? `\x1b[22;39m<${color}>${line}</${color}>`
                   : `\x1b[22;37m${line}`
               }
-              return line.startsWith("pace: ")
-                ? `\x1b[22;37m${line}`
-                : `<dim>${line}</dim>`
+              return `<dim>${line}</dim>`
             })
             .join("\n"),
         )
