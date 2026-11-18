@@ -32,6 +32,7 @@ export const DEFAULT_FOOTER_CONFIG = {
   quotaWindow: "weekly",
   displayMode: "used",
   footerPosition: "second",
+  usageDetailsPaceStyle: "dimmed",
   standardFooter: { ...DEFAULT_STANDARD_FOOTER_CONFIG },
 }
 

@@ -63,9 +63,18 @@ export function normalizeFooterConfig(value) {
       ? rawFooterPosition
       : DEFAULT_FOOTER_CONFIG.footerPosition
 
+  const usageDetailsPaceStyle =
+    record?.usageDetailsPaceStyle === "white" ? "white" : "dimmed"
+
   const standardFooter = normalizeStandardFooterConfig(record?.standardFooter)
 
-  return { quotaWindow, displayMode, footerPosition, standardFooter }
+  return {
+    quotaWindow,
+    displayMode,
+    footerPosition,
+    usageDetailsPaceStyle,
+    standardFooter,
+  }
 }
 
 function getConfigPath() {
