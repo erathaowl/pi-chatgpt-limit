@@ -10,13 +10,14 @@ import {
   STANDARD_FOOTER_MODE_OPTIONS,
 } from "./constants.js"
 import {
+  PACE_COLORS,
   describeFooterConfig,
   normalizeFooterConfig,
   saveFooterConfig,
 } from "./config.js"
 import { isOpenAICodexProvider } from "./auth.js"
 import { syncFooter } from "./footer.js"
-import { getUsageColor } from "./format.js"
+import { calculatePacePercentValue, getUsageColor } from "./format.js"
 import { buildUsageDetails } from "./usage.js"
 
 async function selectFooterConfigOption(
@@ -434,14 +435,56 @@ async function loadUsageDetails(ctx, state, queueUpdate) {
   }
 }
 
+function usagePaceLine(weekly, config, theme, fallback) {
+  const pace = calculatePacePercentValue(weekly)
+  if (!Number.isFinite(pace) || Math.abs(pace) < 0.1) {
+    if (!theme) return fallback
+    return config.usageDetailsPaceStyle === "white"
+      ? `\x1b[22;37m${fallback}`
+      : theme.fg("dim", fallback)
+  }
+
+  const used = weekly.usedPercent
+  const target = used - pace
+  const gap = Math.abs(pace)
+  const percent = (value) => `${Number(value.toFixed(1))}%`
+  let line = `pace: ${percent(used)} (${percent(gap)} of `
+  if (pace < 0) {
+    line += `reserve to ${percent(target)})`
+  } else {
+    const hours = Math.ceil((pace / 100) * (weekly.windowSeconds / 3600))
+    line += `debit from ${percent(target)}: ${hours} ${hours === 1 ? "hour" : "hours"})`
+  }
+
+  if (!theme) return line
+  const color =
+    pace < 0
+      ? config.usageDetailsPaceReserveColor
+      : config.usageDetailsPaceDebitColor
+  return `\x1b[22;2;${PACE_COLORS[color]}m${line}\x1b[22;39m`
+}
+
 export function registerChatGptLimitUsageCommand(pi, state, queueUpdate) {
   pi.registerCommand("chatgpt-limit-usage", {
     description: "Print current ChatGPT Codex usage details",
     handler: async (_args, ctx) => {
       const details = await loadUsageDetails(ctx, state, queueUpdate)
       if (details) {
+        // Pi 0.75.5 exposes hasUI but does not set mode.
+        const tui =
+          ctx.mode === "tui" ||
+          (ctx.mode == null && ctx.hasUI && process.stdout.isTTY)
+        const theme = tui ? ctx.ui.theme : undefined
         const lines = details.lines.map((line) => {
-          if (ctx.mode !== "tui") return line
+          if (line.startsWith("pace: ")) {
+            return usagePaceLine(
+              details.snapshot.weekly,
+              state.footerConfig,
+              theme,
+              line,
+            )
+          }
+          if (!theme) return line
 
           const isFiveHour = line.startsWith("5-hour: ")
           const isWeekly = line.startsWith("weekly: ")
@@ -451,15 +494,10 @@ export function registerChatGptLimitUsageCommand(pi, state, queueUpdate) {
               : details.snapshot.weekly
             const color = getUsageColor(window)
             return color
-              ? `\x1b[22;39m${ctx.ui.theme.fg(color, line)}`
+              ? `\x1b[22;39m${theme.fg(color, line)}`
               : `\x1b[22;37m${line}`
           }
-          if (line.startsWith("pace: ")) {
-            return state.footerConfig.usageDetailsPaceStyle === "white"
-              ? `\x1b[22;37m${line}`
-              : ctx.ui.theme.fg("dim", line)
-          }
-          return ctx.ui.theme.fg("dim", line)
+          return theme.fg("dim", line)
         })
         ctx.ui.notify(lines.join("\n"), "info")
       }

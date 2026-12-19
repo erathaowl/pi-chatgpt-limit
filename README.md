@@ -100,13 +100,19 @@ For details, run `/chatgpt-limit` and choose **Show current usage details**, or 
 /chatgpt-limit-usage
 ```
 
-The direct command prints account and metadata details dimmed, while the 5-hour and weekly limits use white or the footer's warning/error colors at 80%/90% usage. The pace row is dimmed by default. The command returns focus to the prompt immediately. The details include:
+The direct command prints account and metadata details dimmed, while the 5-hour and weekly limits use white or the footer's warning/error colors at 80%/90% usage. The pace row shows actual weekly usage, the gap in percentage points and the expected usage at the current time. The command returns focus to the prompt immediately. The details include:
 
 - plan
 - account email when available
 - 5-hour usage window
 - weekly usage window
 - reset times
+
+At the midpoint of the week, the target is 50%. The command shows:
+
+- `pace: 20% (30% of reserve to 50%)` in dim green.
+- `pace: 60% (10% of debit from 50%: 17 hours)` in dim red. The wait assumes no further usage and rounds up to the next whole hour.
+- `pace: 0% (on pace)` when the gap is below 0.1 percentage points.
 
 ### Footer configuration
 
@@ -220,6 +226,8 @@ Settings persist globally in `~/.pi/agent/chatgpt-limit.json`, so the same foote
   "displayMode": "used",
   "footerPosition": "second",
   "usageDetailsPaceStyle": "dimmed",
+  "usageDetailsPaceReserveColor": "green",
+  "usageDetailsPaceDebitColor": "red",
   "standardFooter": {
     "mode": "custom",
     "showForOtherProviders": false,
@@ -241,7 +249,7 @@ Settings persist globally in `~/.pi/agent/chatgpt-limit.json`, so the same foote
 }
 ```
 
-Set `footerPosition` to `first`, `second`, or `third`. Set `usageDetailsPaceStyle` to `dimmed` (default) or `white` to control the pace row in `/chatgpt-limit-usage`. Missing or invalid settings fall back to their defaults. `showForOtherProviders` accepts only a boolean and defaults to `false`.
+Set `footerPosition` to `first`, `second`, or `third`. Set `usageDetailsPaceStyle` to `dimmed` (default) or `white` for on-pace or unavailable readings in `/chatgpt-limit-usage`. The two pace colors accept `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, or `white` and always use dim intensity. Missing or invalid settings fall back to their defaults. `showForOtherProviders` accepts only a boolean and defaults to `false`.
 
 A minimal input can enable the custom footer on other providers while selecting a few fields:
 

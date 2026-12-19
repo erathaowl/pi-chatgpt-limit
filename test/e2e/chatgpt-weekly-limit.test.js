@@ -1451,11 +1451,80 @@ ${expectBlock("Configure footer display mode")}`,
     assert.match(output, /\x1b\[22;37m5-hour: 25% used/)
     assert.match(output, /\x1b\[22;37mweekly: 42% used/)
     assert.doesNotMatch(output, /\x1b\[22;37mpace:/)
-    assert.match(output, /pace:/)
+    assert.match(output, /\x1b\[22;2;32mpace:/)
+    assert.match(stripAnsi(output), /pace: 42% \(29\.4% of reserve to 71\.4%\)/)
     assert.ok(server.requests.length > 0)
   } finally {
     await server.close()
   }
+})
+
+test("usage pace shows weekly target, wait and configurable dim colors", async (t) => {
+  const now = 1800000000
+  t.mock.method(Date, "now", () => now * 1000)
+  const weekly = {
+    usedPercent: 20,
+    windowSeconds: 604800,
+    resetAt: now + 302400,
+  }
+  const state = { footerConfig: normalizeFooterConfig({}) }
+  let handler
+  let row
+  registerChatGptLimitUsageCommand(
+    {
+      registerCommand: (_, command) => {
+        handler = command.handler
+      },
+    },
+    state,
+    async () => ({ weekly }),
+  )
+  const ctx = {
+    mode: "tui",
+    model: { provider: "openai-codex" },
+    ui: {
+      theme: { fg: (color, line) => `<${color}>${line}` },
+      notify: (message) => {
+        row = message.split("\n").find((line) => line.includes("pace:"))
+      },
+    },
+  }
+  await handler("", ctx)
+  assert.equal(row, "\x1b[22;2;32mpace: 20% (30% of reserve to 50%)\x1b[22;39m")
+  weekly.usedPercent = 60
+  await handler("", ctx)
+  assert.equal(
+    row,
+    "\x1b[22;2;31mpace: 60% (10% of debit from 50%: 17 hours)\x1b[22;39m",
+  )
+  ctx.mode = "rpc"
+  await handler("", ctx)
+  assert.equal(row, "pace: 60% (10% of debit from 50%: 17 hours)")
+  ctx.mode = "tui"
+  weekly.usedPercent = 50
+  await handler("", ctx)
+  assert.equal(row, "<dim>pace: 0% (on pace)")
+  state.footerConfig = normalizeFooterConfig({
+    usageDetailsPaceStyle: "white",
+    usageDetailsPaceDebitColor: "yellow",
+    usageDetailsPaceReserveColor: "cyan",
+  })
+  await handler("", ctx)
+  assert.equal(row, "\x1b[22;37mpace: 0% (on pace)")
+  weekly.usedPercent = 50.2
+  await handler("", ctx)
+  assert.equal(
+    row,
+    "\x1b[22;2;33mpace: 50.2% (0.2% of debit from 50%: 1 hour)\x1b[22;39m",
+  )
+  weekly.usedPercent = 45
+  await handler("", ctx)
+  assert.equal(row, "\x1b[22;2;36mpace: 45% (5% of reserve to 50%)\x1b[22;39m")
+  assert.equal(
+    normalizeFooterConfig({ usageDetailsPaceDebitColor: "invalid" })
+      .usageDetailsPaceDebitColor,
+    "red",
+  )
 })
 
 test("usage command prints the same freshly loaded details as the menu without selecting", async () => {
@@ -1682,7 +1751,7 @@ test("real pi TUI cancels footer previews and resets defaults", async () => {
     const previewOutput = await runRealPiTuiExpect({
       baseUrl: server.baseUrl,
       apiKey: token,
-      initialConfig: defaultConfig,
+      initialConfig: normalizeFooterConfig(defaultConfig),
       expectedConfig: defaultConfig,
       scriptBody: `${expectBlock("Configure footer display mode")}
 send "${expectSendLiteral(displayModeMenu)}"

@@ -57,7 +57,7 @@ export function formatResetLong(resetAt) {
 /* @param {{ usedPercent: number, windowSeconds: number, resetAt: number } | undefined} window
  * @returns {number} Pace in percentage points (positive = deficit, negative = reserve, 0 = on pace); NaN if not calculable
  */
-function calculatePacePercentValue(window) {
+export function calculatePacePercentValue(window) {
   if (!window || !window.resetAt || !window.windowSeconds) return NaN
 
   const nowSec = Date.now() / 1000

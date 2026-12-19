@@ -40,6 +40,23 @@ export function normalizeStandardFooterConfig(value) {
   return config
 }
 
+export const PACE_COLORS = {
+  black: 30,
+  red: 31,
+  green: 32,
+  yellow: 33,
+  blue: 34,
+  magenta: 35,
+  cyan: 36,
+  white: 37,
+}
+
+function paceColor(value, fallback) {
+  return typeof value === "string" && Object.hasOwn(PACE_COLORS, value)
+    ? value
+    : fallback
+}
+
 export function normalizeFooterConfig(value) {
   const record = asRecord(value)
   const rawQuotaWindow = record?.quotaWindow
@@ -73,6 +90,14 @@ export function normalizeFooterConfig(value) {
     displayMode,
     footerPosition,
     usageDetailsPaceStyle,
+    usageDetailsPaceReserveColor: paceColor(
+      record?.usageDetailsPaceReserveColor,
+      DEFAULT_FOOTER_CONFIG.usageDetailsPaceReserveColor,
+    ),
+    usageDetailsPaceDebitColor: paceColor(
+      record?.usageDetailsPaceDebitColor,
+      DEFAULT_FOOTER_CONFIG.usageDetailsPaceDebitColor,
+    ),
     standardFooter,
   }
 }
