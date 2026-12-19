@@ -1495,11 +1495,18 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
   await handler("", ctx)
   assert.equal(
     row,
-    "\x1b[22;2;31mpace: 60% (10% of debit from 50%: 17 hours)\x1b[22;39m",
+    "\x1b[22;2;31mpace: 60% (10% of debit from 50%: 16h 48m)\x1b[22;39m",
   )
   ctx.mode = "rpc"
   await handler("", ctx)
-  assert.equal(row, "pace: 60% (10% of debit from 50%: 17 hours)")
+  assert.equal(row, "pace: 60% (10% of debit from 50%: 16h 48m)")
+  weekly.usedPercent = 62.5
+  await handler("", ctx)
+  assert.equal(row, "pace: 62.5% (12.5% of debit from 50%: 21h 0m)")
+  weekly.resetAt -= 60
+  await handler("", ctx)
+  assert.match(row, /: 20h 59m\)$/)
+  weekly.resetAt += 60
   ctx.mode = "tui"
   weekly.usedPercent = 50
   await handler("", ctx)
@@ -1515,7 +1522,7 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
   await handler("", ctx)
   assert.equal(
     row,
-    "\x1b[22;2;33mpace: 50.2% (0.2% of debit from 50%: 1 hour)\x1b[22;39m",
+    "\x1b[22;2;33mpace: 50.2% (0.2% of debit from 50%: 0h 21m)\x1b[22;39m",
   )
   weekly.usedPercent = 45
   await handler("", ctx)
