@@ -1506,7 +1506,17 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
   weekly.resetAt -= 60
   await handler("", ctx)
   assert.match(row, /: 20h 59m\)$/)
-  weekly.resetAt += 60
+  // At 62.5% usage the target is reached 63 hours before reset.
+  weekly.resetAt = now + 87 * 3600 - 1
+  await handler("", ctx)
+  assert.match(row, /: 23h 59m\)$/)
+  weekly.resetAt += 1
+  await handler("", ctx)
+  assert.match(row, /: 1g 0h\)$/)
+  weekly.usedPercent = 81
+  weekly.resetAt = now + 302400
+  await handler("", ctx)
+  assert.equal(row, "pace: 81% (31% of debit from 50%: 2g 4h)")
   ctx.mode = "tui"
   weekly.usedPercent = 50
   await handler("", ctx)
@@ -1522,7 +1532,7 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
   await handler("", ctx)
   assert.equal(
     row,
-    "\x1b[22;2;33mpace: 50.2% (0.2% of debit from 50%: 0h 21m)\x1b[22;39m",
+    "\x1b[22;2;33mpace: 50.2% (0.2% of debit from 50%: 0h 20m)\x1b[22;39m",
   )
   weekly.usedPercent = 45
   await handler("", ctx)

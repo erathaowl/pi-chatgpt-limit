@@ -111,7 +111,7 @@ The direct command prints account and metadata details dimmed, while the 5-hour 
 At the midpoint of the week, the target is 50%. The command shows:
 
 - `pace: 20% (30% of reserve to 50%)` in dim green.
-- `pace: 60% (10% of debit from 50%: 16h 48m)` in dim red. The wait assumes no further usage and rounds up to the next whole minute.
+- `pace: 60% (10% of debit from 50%: 16h 48m)` in dim red. The wait assumes no further usage. It shows hours and minutes below 24 hours, then days (`g`) and hours (for example, `2g 4h`). Smaller units are dropped without rounding up.
 - `pace: 0% (on pace)` when the gap is below 0.1 percentage points.
 
 ### Footer configuration

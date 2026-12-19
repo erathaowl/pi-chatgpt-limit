@@ -452,10 +452,15 @@ function usagePaceLine(weekly, config, theme, fallback) {
   if (pace < 0) {
     line += `reserve to ${percent(target)})`
   } else {
-    // Match the clock's millisecond precision before rounding up to minutes.
+    // Match the clock's millisecond precision before dropping partial minutes.
     const waitMs = Math.round((pace / 100) * weekly.windowSeconds * 1000)
-    const minutes = Math.ceil(waitMs / 60000)
-    line += `debit from ${percent(target)}: ${Math.floor(minutes / 60)}h ${minutes % 60}m)`
+    const minutes = Math.floor(waitMs / 60000)
+    const hours = Math.floor(minutes / 60)
+    const wait =
+      hours >= 24
+        ? `${Math.floor(hours / 24)}g ${hours % 24}h`
+        : `${hours}h ${minutes % 60}m`
+    line += `debit from ${percent(target)}: ${wait})`
   }
 
   if (!theme) return line
