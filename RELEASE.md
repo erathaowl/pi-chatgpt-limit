@@ -1,28 +1,22 @@
-# Release Process
+# Release guide
 
-This project publishes `pi-chatgpt-limit` to npm from GitHub Releases.
+[RELEASE-it.md](./RELEASE-it.md) · [README.md](./README.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [AGENTS.md](./AGENTS.md)
 
-The current workflow publishes every published GitHub release with:
+The [package manifest](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/package.json) names `@erathaowl/pi-chatgpt-limit`. The [publish workflow](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/.github/workflows/publish.yml) runs on a published GitHub release or a manual dispatch. A push or tag alone does not publish to npm. Check that Actions is enabled and npm trusts this repository and workflow before publishing.
 
-```sh
-npm publish --access public --provenance
-```
+**Publishing a prerelease also triggers npm publication.** The workflow runs `npm publish --access public --provenance` with Node.js 24 and `id-token: write`. It has no separate prerelease tag. Use a draft until the intended distribution tag and workflow are ready. Manual dispatch also publishes the version at the selected ref.
 
-Do not create a GitHub prerelease with the current workflow unless you also change the workflow to publish prereleases with a non-`latest` dist-tag.
+## Prepare and check
 
-## Release checklist
-
-### 1. Prepare the version
-
-Choose the intended semver version, then update `package.json` and `package-lock.json` without creating a git tag:
+Start from the reviewed revision on `main`. Inspect [existing tags](https://github.com/erathaowl/pi-chatgpt-limit/tags), check the package version and choose the intended SemVer increment. Run the following version command only if the release version has yet to be set. Replace `patch` with `minor` or `major` when appropriate.
 
 ```sh
-npm version X.Y.Z --no-git-tag-version
+git status --short
+npm pkg get name version
+npm version patch --no-git-tag-version
 ```
 
-Update `README.md` for user-facing changes. If preview images change, upload them as GitHub release assets and point README image links at the hosted assets.
-
-### 2. Run checks
+Review both manifests and update both language editions of the affected guides. Follow the [development setup](./CONTRIBUTING.md) before running the checks.
 
 ```sh
 npm run format:check
@@ -32,124 +26,41 @@ npm pack --dry-run
 git diff --check
 ```
 
-Aside from npm's required package metadata, the package should include only:
+Inspect the tarball list for `package.json`, `index.js`, `src/`, `README.md` and `LICENSE`. The Italian guide and maintainer documents are available on GitHub through the README links. Check for accidental files and credentials.
 
-- `index.js`
-- `src/`
-- `README.md`
-- `LICENSE`
+## Commit and tag
 
-### 3. Commit and tag
-
-Only do this after explicit maintainer approval.
+With explicit maintainer approval, stage only reviewed changes. If the version is already committed, skip the commit block. Verify the target commit and remote before tagging.
 
 ```sh
-git add package.json package-lock.json README.md index.js test types .github CONTRIBUTING.md RELEASE.md AGENTS.md
-git commit -m "Release vX.Y.Z"
-git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git add package.json package-lock.json
+git diff --cached --check
+git diff --cached
+version=$(node -p "require('./package.json').version")
+git commit -m "Release v$version"
 ```
 
-Push after the release commit and tag are ready:
-
 ```sh
+version=$(node -p "require('./package.json').version")
+git remote get-url origin
+git log -1 --oneline
 git push origin main
-git push origin vX.Y.Z
+git tag -a "v$version" -m "Release v$version"
+git push origin "v$version"
 ```
 
-### 4. Publish the GitHub Release
+## Publish and verify
 
-Create the release at:
-
-```txt
-https://github.com/patlux/pi-chatgpt-limit/releases
-```
-
-Include:
-
-- concise release notes
-- install/update command
-- links to preview assets, if any
-
-Install/update command:
+Check [CI](https://github.com/erathaowl/pi-chatgpt-limit/actions/workflows/ci.yml) for the tagged commit. Create a [release](https://github.com/erathaowl/pi-chatgpt-limit/releases/new) from that tag. Describe the changes, any migration steps and installation instructions. Attach optional screenshots to the release. Publish once authorized, then check [Publish package](https://github.com/erathaowl/pi-chatgpt-limit/actions/workflows/publish.yml).
 
 ```sh
-pi install pi-chatgpt-limit
+gh run list --repo erathaowl/pi-chatgpt-limit --workflow publish.yml --limit 5
+npm view "@erathaowl/pi-chatgpt-limit@$version" version
+npm view @erathaowl/pi-chatgpt-limit dist-tags --json
 ```
 
-Publishing the GitHub Release triggers `.github/workflows/publish.yml`.
+Match the run to the release commit and confirm it succeeded. Verify the exact version and intended dist-tag before announcing it. If publication fails, inspect the logs and registry before retrying.
 
-### 5. Verify publish
+## Announcements
 
-Verify GitHub Actions first:
-
-```sh
-gh run list --workflow publish.yml --limit 1
-gh run watch <run-id>
-```
-
-Then verify npm:
-
-```sh
-npm view pi-chatgpt-limit version --json
-npm view pi-chatgpt-limit@X.Y.Z version --json
-```
-
-Expected:
-
-- GitHub Actions publish workflow succeeded.
-- `npm view pi-chatgpt-limit version` returns `X.Y.Z`.
-- The specific version exists on npm.
-
-## Announcement checklist
-
-Announce notable releases in these places.
-
-### GitHub Releases
-
-Use the release notes from the published GitHub Release:
-
-```txt
-https://github.com/patlux/pi-chatgpt-limit/releases/tag/vX.Y.Z
-```
-
-### Reddit launch/update thread
-
-Use the existing r/PiCodingAgent post:
-
-```txt
-https://www.reddit.com/r/PiCodingAgent/comments/1t17kz8/i_made_a_pi_extension_that_shows_chatgpt_codex/
-```
-
-Post a new update comment for each notable release. If attaching screenshots, use Chrome MCP for Reddit actions. If Reddit cannot attach an image to an existing comment, reply to the update comment with the image.
-
-Keep the announcement short: version, key changes, release notes link, and install/update command.
-
-Suggested Reddit update format:
-
-````md
-Update: vX.Y.Z is out 🎉
-
-New in this release:
-
-- <change 1>
-- <change 2>
-- <change 3>
-
-Release notes: https://github.com/patlux/pi-chatgpt-limit/releases/tag/vX.Y.Z
-
-Install/update:
-
-```sh
-pi install pi-chatgpt-limit
-```
-````
-
-## After release
-
-Optional final checks:
-
-```sh
-npm view pi-chatgpt-limit version dist-tags --json
-```
-
-If release assets were updated, confirm README images render on GitHub and npm.
+Use the published URL from [Releases](https://github.com/erathaowl/pi-chatgpt-limit/releases). Include the version, user-visible changes and the relevant command. For a verified npm release, install with `pi install npm:@erathaowl/pi-chatgpt-limit` or update with `pi update npm:@erathaowl/pi-chatgpt-limit`. For Git installations use `pi update git:github.com/erathaowl/pi-chatgpt-limit`. Run `/reload` afterward. Check asset links in both guides and on npm. Share announcements externally only on explicitly approved channels for this fork.

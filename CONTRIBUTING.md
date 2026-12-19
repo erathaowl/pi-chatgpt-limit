@@ -1,27 +1,24 @@
-# Contributing
+# Contributing to pi-chatgpt-limit
 
-Thanks for helping improve `pi-chatgpt-limit`.
+[CONTRIBUTING-it.md](./CONTRIBUTING-it.md) · [README.md](./README.md) · [RELEASE.md](./RELEASE.md) · [AGENTS.md](./AGENTS.md)
 
-This is an unofficial pi extension that shows ChatGPT Codex usage limits in pi's footer. Keep changes small, tested, and easy to review.
+Submit [pull requests](https://github.com/erathaowl/pi-chatgpt-limit/pulls) for changes against `main`. Include the Pi and Node versions, provider, terminal, reproduction steps and expected result. Redact email addresses, account IDs, tokens and local paths.
 
 ## Development setup
 
-```sh
-npm install
-npm test
-```
-
-Useful commands:
+The [CI workflow](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/.github/workflows/ci.yml) runs on pushes to `main` and pull requests. To match it on Ubuntu use Node.js 24 and the following tools. If your system already provides `fd`, skip the symlink.
 
 ```sh
-npm run format:check
-npm run typecheck
-npm test
-npm run format
-npm pack --dry-run
+git clone https://github.com/erathaowl/pi-chatgpt-limit.git
+cd pi-chatgpt-limit
+sudo apt-get update
+sudo apt-get install -y expect fd-find ripgrep
+command -v fd >/dev/null || sudo ln -s /usr/bin/fdfind /usr/local/bin/fd
+npm install -g @earendil-works/pi-coding-agent@0.75.5
+npm ci
 ```
 
-Before opening a PR, run:
+## Checks before review
 
 ```sh
 npm run format:check
@@ -31,95 +28,39 @@ npm pack --dry-run
 git diff --check
 ```
 
-For release steps, npm verification, and announcement checklists, see [RELEASE.md](RELEASE.md).
-
-## Pull request guidelines
-
-- Keep PRs focused on one problem or feature.
-- Add or update e2e coverage for behavior changes, especially footer formatting, usage parsing, config persistence, and `/chatgpt-limit` menu behavior.
-- Update `README.md` when user-facing behavior, install steps, screenshots, or package metadata change.
-- Update `RELEASE.md` when release, packaging, or announcement steps change.
-- Avoid broad refactors unless the PR is specifically about refactoring.
-- Do not include API keys, OAuth tokens, real auth files, `.env` files, generated screenshots, recordings, or other secrets/artifacts.
-- Keep generated screenshots and preview images as GitHub release assets, not committed files.
-- Make sure npm package contents still match the package policy when `package.json#files` changes.
-
-## Testing pi integration changes
-
-CI runs the real pi TUI against a local mock ChatGPT usage endpoint. For extension, footer, command, or config changes, prefer tests in `test/e2e/chatgpt-weekly-limit.test.js`.
-
-Manual local smoke test:
+`npm run format` rewrites files with Prettier. Review the diff afterward. `npm run typecheck` runs TypeScript over JavaScript and the Pi declarations. `npm test` includes real Pi terminal sessions driven by Expect with a local usage server and synthetic credentials. To run just the pace case from the repository root, use the following command.
 
 ```sh
-pi --no-extensions \
-  --no-skills \
-  --no-prompt-templates \
-  --no-themes \
-  --no-context-files \
-  --extension ./index.js \
-  --provider openai-codex \
-  --model gpt-5.5
+node --test --test-name-pattern="usage pace" test/e2e/*.test.js
 ```
 
-Use isolated `PI_CODING_AGENT_DIR` and `PI_CODING_AGENT_SESSION_DIR` values when testing config persistence or auth side effects. Do not print or commit real auth files.
+## Manual check
 
-## Package contents
-
-Aside from npm's required package metadata, the published package should include only:
-
-- `index.js`
-- `src/`
-- `README.md`
-- `LICENSE`
-
-Verify before releases or packaging changes:
+Use a disposable agent and session directory. The following shell block isolates configuration changes. Log in inside the test session for live quota checks. This may contact ChatGPT. Use the automated tests for offline fixtures.
 
 ```sh
-npm pack --dry-run
+(
+  sandbox=$(mktemp -d) || exit 1
+  trap 'rm -rf "$sandbox"' EXIT
+  export PI_CODING_AGENT_DIR="$sandbox/agent"
+  export PI_CODING_AGENT_SESSION_DIR="$sandbox/sessions"
+  pi --no-extensions --no-skills --no-prompt-templates --no-themes \
+    --no-context-files --extension ./index.js \
+    --provider openai-codex --model gpt-5.5
+)
 ```
 
-## Commit message rules
+Check both detail views. Preview and cancel a change, save another, reload, then switch providers. Check narrow terminals, missing windows and threshold values. For pace changes, cover both signs, parity, the 24-hour boundary and zero units.
 
-Prefer Angular-style Conventional Commits for feature and fix work.
+## Pull requests and commits
 
-Format:
+Keep each change focused. Extend [the tests](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/test/e2e/chatgpt-weekly-limit.test.js) for changed behavior. Update the English and Italian guides together, including examples, screenshots and links where relevant. Check [the release guide](./RELEASE.md) for package contents and update it when packaging or publishing changes. Keep secrets, auth files, `.env` files and generated media out of Git.
 
-```txt
-<type>(<scope>): <subject>
-```
-
-Examples:
+Use `<type>(<scope>): <subject>`. Write a short English imperative starting with a lowercase letter and omit the final period. Common types include `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. Release commits may use `Release vX.Y.Z`.
 
 ```txt
 feat(footer): add pace display mode
 fix(config): persist selected display mode
 test(e2e): cover hidden footer setting
-docs(release): document announcement steps
-```
-
-Use one of these types when practical:
-
-- `feat`: a new user-facing feature
-- `fix`: a bug fix
-- `docs`: documentation-only changes
-- `style`: formatting-only changes, no behavior change
-- `refactor`: code restructuring without behavior change
-- `perf`: performance improvement
-- `test`: adding or changing tests
-- `build`: package, dependency, or build-system changes
-- `ci`: CI workflow changes
-- `chore`: maintenance that does not fit another type
-- `revert`: revert a previous commit
-
-Subject line guidelines:
-
-- Use imperative mood: `fix(config): save footer setting`, not `fixed` or `fixes`.
-- Keep it concise.
-- Start lowercase after the colon.
-- Do not end with a period.
-
-Release commits may use the existing project style:
-
-```txt
-Release vX.Y.Z
+docs(release): document npm verification
 ```

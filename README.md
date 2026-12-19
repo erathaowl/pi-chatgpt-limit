@@ -1,224 +1,110 @@
 # pi-chatgpt-limit
 
-A [pi](https://pi.dev) extension that shows your ChatGPT Codex subscription usage inline in the footer.
+[README-it.md](./README-it.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [RELEASE.md](./RELEASE.md) · [AGENTS.md](./AGENTS.md)
 
-It displays configurable ChatGPT Pro/Codex usage next to the active Codex model, and provides a command for detailed 5-hour and weekly usage windows.
+See your ChatGPT Codex limits in [Pi](https://pi.dev) while you work. `5h 25% / W 42%` means you have used 25% of the five-hour allowance and 42% of the weekly allowance. The extension also estimates how long it would take to get back on pace if you paused usage.
 
-## Preview
+## Quick start
 
-Example footer with the default weekly quota display:
-
-```txt
-~/project (main)
-T35k 4.2%/272k                    gpt-5.5 • W 42%
-```
-
-### Quota windows
-
-| Setting                | Footer example       |
-| ---------------------- | -------------------- |
-| Weekly usage (default) | `W 42%`              |
-| 5-hour usage           | `5h 25%`             |
-| Both                   | `5h 25% / W 42%`     |
-| Hidden                 | No quota information |
-
-### Display modes
-
-| Mode                         | Example            |
-| ---------------------------- | ------------------ |
-| Used percent                 | `W 42%`            |
-| Used percent with reset      | `W 42% · ~2d`      |
-| Pace percent with state      | `WP 13% (reserve)` |
-| Pace percent                 | `WP -13%`          |
-| Pace percent with reset      | `WP -13% · ~2d`    |
-| Remaining percent            | `W 58% left`       |
-| Remaining percent with reset | `W 58% left · ~2d` |
-
-Pace modes apply to the weekly quota. When both quota windows are displayed, the 5-hour window continues to show its used percentage:
-
-```txt
-5h 25% / WP -13%
-```
-
-### Footer position
-
-Quota information can be placed on any of the three footer lines.
-
-**First line**
-
-```txt
-~/project (main)                               W 42%
-T35k 4.2%/272k                              gpt-5.5
-```
-
-**Second line (default)**
-
-```txt
-~/project (main)
-T35k 4.2%/272k                    gpt-5.5 • W 42%
-```
-
-**Third line**
-
-```txt
-~/project (main)
-T35k 4.2%/272k                              gpt-5.5
-                                                W 42%
-```
-
-### Usage color thresholds
-
-Quota colors are based on the percentage already used:
-
-|     Usage | Theme color |
-| --------: | ----------- |
-|   `< 80%` | `dim`       |
-|  `80–89%` | `warning`   |
-| `90–100%` | `error`     |
-
-The same thresholds apply regardless of whether the displayed value uses used, remaining, reset, or pace formatting.
-
-## Install
+Install this [fork](https://github.com/erathaowl/pi-chatgpt-limit) from your terminal. Review the [source](https://github.com/erathaowl/pi-chatgpt-limit/tree/main/src) first. Pi extensions run with your local permissions.
 
 ```sh
-pi install git:https://github.com/erathaowl/pi-chatgpt-limit
+pi install git:github.com/erathaowl/pi-chatgpt-limit
 ```
 
-Then reload pi:
+1. Open Pi or run `/reload` in an existing session.
+2. Use `/login` for ChatGPT Codex and select a model from `openai-codex`. Numbered providers such as `openai-codex-2` also work.
+3. Look for `W 42%` next to the model on the second line. Run `/chatgpt-limit-usage` to refresh the figures.
 
-```txt
-/reload
-```
+To update this installation, run `pi update git:github.com/erathaowl/pi-chatgpt-limit`. To remove it, run `pi remove git:github.com/erathaowl/pi-chatgpt-limit`. Reload the session afterward. For a project-only installation, add `-l` to both `pi install` and `pi remove`.
 
-## Usage
-
-The footer percentage appears only while using an `openai-codex` model authenticated via pi's `/login` flow.
-
-For details, run `/chatgpt-limit` and choose **Show current usage details**, or print the same details directly without opening a menu:
-
-```txt
-/chatgpt-limit-usage
-```
-
-The direct command prints account and metadata details dimmed, while the 5-hour and weekly limits use white or the footer's warning/error colors at 80%/90% usage. The pace row shows actual weekly usage, the gap in percentage points and the expected usage at the current time. The command returns focus to the prompt immediately. The details include:
-
-- plan
-- account email when available
-- 5-hour usage window
-- weekly usage window
-- reset times
-
-At the midpoint of the week, the target is 50%. The command shows:
-
-- `pace: 20% (30% of reserve to 50%)` in dim green.
-- `pace: 60% (10% of debit from 50%: 16h 48m)` in dim red. The wait assumes no further usage. It shows hours and minutes below 24 hours, then days (`g`) and hours (for example, `2g 4h`). Smaller units are dropped without rounding up. Zero units are omitted, as in `20m`, `21h` or `1g`.
-- `pace: 0% (on pace)` when the gap is below 0.1 percentage points.
-
-### Footer configuration
-
-The `/chatgpt-limit` menu configures the ChatGPT quota display:
-
-- show weekly usage (default), 5-hour usage, both, or hide usage
-- show used percent, used percent with reset, pace, remaining percent, or reset-aware variants
-- place usage right-aligned on the first line, right-aligned on the second line (default), or right-aligned on a new third line
-- reset footer settings to defaults
-
-Examples:
-
-- `W 42%`
-- `W 42% · ~2d`
-- `WP 13% (reserve)`
-- `WP -13%`
-- `WP -13% · ~2d`
-- `W 58% left`
-- `W 58% left · ~2d`
-- `5h 25% / W 42%`
-
-Use the dedicated standard-footer command to switch between Pi's default layout and a custom set of fields:
-
-```txt
-/chatgpt-limit-footer
-```
-
-It can independently show or hide the working directory, Git branch, session name, input/output/total/cache tokens, cost, subscription marker, context usage, provider, model, and thinking level.
-
-#### Other providers
-
-By default, `pi-chatgpt-limit` replaces Pi's footer only when the active provider is `openai-codex`. Other providers continue to use Pi's native footer. To use the configured standard footer with every provider, choose:
-
-```txt
-/chatgpt-limit-footer
-→ Other providers
-→ Enabled
-```
-
-The change applies immediately, as do later provider/model switches; `/reload` is not required. ChatGPT quota information is never shown for other providers, even when an old OpenAI usage snapshot is available.
-
-For example, with the option disabled, an `openai-codex` model can show:
+Example with path and branch on the first line, statistics and quota on the second.
 
 ```txt
 ~/project (main)
-T35k 4.2%/272k                    gpt-5.5 • W 42%
+↑32k ↓3k 4.2%/272k                    gpt-5.5 • W 42%
 ```
 
-Switching to another provider restores Pi's native footer. With **Other providers** enabled, that provider instead uses the configured standard fields without quota output:
+## Commands
 
-```txt
-~/project (main)
-T35k 4.2%/128k                      qwen3-coder
-```
+| Command                 | What it does                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/chatgpt-limit`        | Open the quota menu. **Show current usage details** refreshes the data and opens a list with a compact pace row. |
+| `/chatgpt-limit-usage`  | Print fresh details and return to the prompt. Includes the weekly target and recovery time when over target.     |
+| `/chatgpt-limit-footer` | Choose the standard fields and decide which providers use this layout.                                           |
 
-No `W`, `5h`, `WP`, or quota reset fragment is added for a non-`openai-codex` provider, regardless of the configured quota position.
+Both detail views include the provider, plan, email if available, usage and remaining percentages, time to each reset, fetch time, quota settings and endpoint. Hide account details before sharing screenshots.
 
-#### Interactive standard-footer editor
+## Weekly pace
 
-Choose **Standard footer fields** to open a persistent checklist:
+The target is the fraction of the weekly window that has elapsed. The extension derives the start from the reset timestamp and window length. Subtract the target from actual usage to get the gap in percentage points. Halfway through a week the target is 50%.
 
-```txt
-Standard footer fields
-Mode: Custom
+| `/chatgpt-limit-usage`                       | Interpretation                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pace: 20% (30% of reserve to 50%)`          | Dim green. You have used 20%, leaving 30 points of headroom against the target.                 |
+| `pace: 60% (10% of debit from 50%: 16h 48m)` | Dim red. You are 10 points over target. At zero further usage the target catches up in 16h 48m. |
+| `pace: 0% (on pace)`                         | The absolute gap is below 0.1 points. Here 0% describes the gap.                                |
 
-  [x] Working directory
-  [x] Git branch
-  [x] Session name
-  [ ] Input tokens
-  [ ] Output tokens
-› [x] Total tokens
-  [ ] Cache read tokens
-  [ ] Cache write tokens
-  [ ] Cost
-  [ ] Subscription marker
-  [x] Context usage
-  [ ] Provider
-  [x] Model
-  [x] Thinking level
+The wait uses the unrounded gap multiplied by the window duration and divided by 100. For example, 10% of 168 hours is 16h 48m. The display drops seconds below 24 hours and minutes from 24 hours onward. Zero units disappear (`20m`, `21h`, `1g`). A 31-point gap gives `2g 4h`. The actual reset time stays the same.
 
-↑↓ navigate • space toggle • enter save • esc cancel
-```
+The direct command shows up to one decimal place. The menu and footer round the gap to whole points. `reserve` means below target, `deficit` means above. Signed modes use `-` for reserve, `+` for deficit and `=0%` for exact equality. A small gap can round to zero.
 
-Controls:
+## Quota settings
 
-| Key    | Action                       |
-| ------ | ---------------------------- |
-| ↑ / ↓  | Navigate                     |
-| Space  | Toggle the selected field    |
-| Enter  | Save all changes and close   |
-| Esc    | Cancel all changes and close |
-| Ctrl+C | Cancel all changes and close |
+In `/chatgpt-limit` use ↑ and ↓ to preview choices, Enter to save, Esc or Ctrl+C to cancel.
 
-Space updates a checkbox without leaving the menu, so you can edit several fields in one visit. The footer preview updates immediately, but only Enter persists the final changes. Esc or Ctrl+C discards the entire draft and restores the previous footer.
+| Menu                          | JSON key         | Choices                                                                                              |
+| ----------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| Configure footer limit        | `quotaWindow`    | `weekly` (default), `fiveHour`, `both`, `hidden` (hide quota only)                                   |
+| Configure footer position     | `footerPosition` | `first` by the path, `second` by the model (default), `third` on a separate line. All right-aligned. |
+| Configure footer display mode | `displayMode`    | Choose a format below.                                                                               |
 
-Opening the editor in Default mode displays the canonical Pi defaults and does not itself switch modes. Saving a changed default field switches to Custom mode. If every field is returned to its initial default value before saving, the footer remains in Default mode. A footer already in Custom mode remains Custom.
+**Reset footer settings to defaults** restores these three keys after confirmation. It preserves the standard fields and pace colors.
 
-For example, enable only **Total tokens** and **Context usage** in Custom mode for a compact statistics line:
+| `displayMode`      | Example            | Meaning              |
+| ------------------ | ------------------ | -------------------- |
+| `used`             | `W 42%`            | Used (default)       |
+| `compact`          | `W 42% · ~2d`      | Used and reset       |
+| `remaining`        | `W 58% left`       | Remaining            |
+| `remainingCompact` | `W 58% left · ~2d` | Remaining and reset  |
+| `pace`             | `WP 13% (reserve)` | Weekly gap and state |
+| `paceCompact`      | `WP -13%`          | Signed gap           |
+| `paceResetCompact` | `WP -13% · ~2d`    | Signed gap and reset |
 
-```txt
-T35k 4.2%/272k
-```
+Pace applies only to the weekly window. With `both` you get `5h 25% / WP -13%`. With `fiveHour` you get `5h 25%`. Reset estimates show one unit (`~2d`, `~3h`, `~15m`). Colors always follow usage in each window. Below 80% the footer is dim and the direct command uses white. From 80% the theme uses `warning` and from 90% it uses `error`. The direct pace row has its own colors.
 
-This means Total tokens and Context usage are enabled and all other standard fields are disabled. **Total tokens = input + output**; cache reads and cache writes are excluded. ChatGPT quota placement is configured independently and can remain on the first, second, or third footer line.
+## Standard footer
 
-Settings persist globally in `~/.pi/agent/chatgpt-limit.json`, so the same footer preference applies across pi sessions. The file uses this structure:
+Open `/chatgpt-limit-footer`. **Footer mode** switches between `default` (built-in field choices) and `custom` (saved flags). **Standard footer fields** opens a checklist. Move with ↑/↓ and press Space to toggle several fields with a live preview. Enter saves the draft. Esc or Ctrl+C discards it. Changing a default field switches to Custom unless you undo all changes before saving. An existing Custom layout stays Custom.
+
+**Other providers → Enabled** sets `standardFooter.showForOtherProviders` to `true`. Other providers use the configured fields immediately, always without ChatGPT quotas. **Disabled** (default) restores Pi’s native footer for them. **Reset to Pi defaults** restores the standard fields, resets the mode and disables this option while keeping the quota settings.
+
+### Field reference
+
+All field flags under `standardFooter` default to `true` except `totalTokens`. Missing fields inherit these defaults. Statistics use assistant messages in the session. Zero token counters are hidden.
+
+| Key                  | Display                                                                          |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `workingDirectory`   | Project directory with `~` for home                                              |
+| `gitBranch`          | Current Git branch when available                                                |
+| `sessionName`        | Session name if set                                                              |
+| `inputTokens`        | `↑` input tokens                                                                 |
+| `outputTokens`       | `↓` output tokens                                                                |
+| `totalTokens`        | `T` input plus output, excluding cache                                           |
+| `cacheReadTokens`    | `R` cache reads                                                                  |
+| `cacheWriteTokens`   | `W` cache writes, e.g. `W3k`. Weekly quota includes a space and `%`.             |
+| `cost`               | Session cost in dollars, shown for a nonzero cost or OAuth                       |
+| `subscriptionMarker` | `(sub)` for OAuth                                                                |
+| `contextUsage`       | Context used and capacity, e.g. `4.2%/272k`. Warning above 70%, error above 90%. |
+| `provider`           | Provider name when multiple providers are available and space allows             |
+| `model`              | Active model ID                                                                  |
+| `thinkingLevel`      | Reasoning level or `thinking off` for reasoning models                           |
+
+## Configuration file
+
+Settings apply across sessions in `~/.pi/agent/chatgpt-limit.json`. Setting `PI_CODING_AGENT_DIR` moves the file to that directory. Pi reads it at session start. After manual edits run `/reload`. Menu saves write a complete normalized file. Invalid options fall back to defaults. If the file is absent or unreadable, the extension uses the last legacy `chatgpt-limit-config` entry on the session branch, then defaults if none exists.
+
+The following example keeps only total tokens and context in the standard fields, with the remaining settings at their defaults. For a smaller edit, change individual keys in your existing file.
 
 ```json
 {
@@ -249,54 +135,18 @@ Settings persist globally in `~/.pi/agent/chatgpt-limit.json`, so the same foote
 }
 ```
 
-Set `footerPosition` to `first`, `second`, or `third`. Set `usageDetailsPaceStyle` to `dimmed` (default) or `white` for on-pace or unavailable readings in `/chatgpt-limit-usage`. The two pace colors accept `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, or `white` and always use dim intensity. Missing or invalid settings fall back to their defaults. `showForOtherProviders` accepts only a boolean and defaults to `false`.
+Edit `usageDetailsPaceStyle` in the file to use `dimmed` or `white` for on-pace and unavailable readings. `usageDetailsPaceReserveColor` and `usageDetailsPaceDebitColor` use dim intensity in the terminal. Each accepts `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`. RPC output is plain text.
 
-A minimal input can enable the custom footer on other providers while selecting a few fields:
+## Refresh and troubleshooting
 
-```json
-{
-  "standardFooter": {
-    "mode": "custom",
-    "showForOtherProviders": true,
-    "totalTokens": true,
-    "contextUsage": true
-  }
-}
-```
+- Usage refreshes on session start, model selection, agent completion and detail requests. There is no periodic poll. `hidden` and `PI_OFFLINE` still allow usage requests.
+- If the quota disappears, check the selected provider and `quotaWindow`. Run `/chatgpt-limit-usage`. If refresh fails, check `/login` and connectivity. A failed refresh clears cached usage. The timeout is 15 seconds.
+- `?%` or `unknown` indicates missing data. `not started` means the window begins in the future. `starting` covers its first 0.1%. Check the system clock if these persist.
 
-The persisted file is normalized and contains the complete standard-footer structure. Editing or canceling the visual-field checklist preserves `showForOtherProviders`. Selecting **Reset to Pi defaults** restores the canonical field set, Default mode, and `showForOtherProviders: false`; when another provider is active, Pi's native footer is restored immediately.
+The [usage client](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/src/usage.js) sends Pi’s bearer token and the account ID when available to `GET https://chatgpt.com/backend-api/wham/usage`. `CHATGPT_BASE_URL` replaces the base URL before `/wham/usage`. Use only a trusted endpoint.
 
-## Notes
+## Project
 
-This extension calls ChatGPT's usage endpoint:
+[Documentation on GitHub](https://github.com/erathaowl/pi-chatgpt-limit#readme) · [Pull requests](https://github.com/erathaowl/pi-chatgpt-limit/pulls) · [Actions](https://github.com/erathaowl/pi-chatgpt-limit/actions) · [Releases](https://github.com/erathaowl/pi-chatgpt-limit/releases) · [MIT](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/LICENSE)
 
-```txt
-GET https://chatgpt.com/backend-api/wham/usage
-```
-
-It uses the OAuth token already stored by pi for the active `openai-codex` provider.
-
-Extensions run with local user permissions and can access pi auth storage. Review extensions before installing them.
-
-## Contributing
-
-See [CONTRIBUTING.md](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/CONTRIBUTING.md) for development setup, PR expectations, and commit message guidance.
-
-## Release
-
-See [RELEASE.md](https://github.com/erathaowl/pi-chatgpt-limit/blob/main/RELEASE.md) for the release checklist, GitHub release publishing, npm verification, and announcement steps.
-
-## License
-
-MIT
-
-## About this fork
-
-This package is a fork of
-[patlux/pi-chatgpt-limit](https://github.com/patlux/pi-chatgpt-limit).
-
-It includes additional features and changes maintained independently under
-the `@erathaowl` npm scope.
-
-The original project is Copyright © its original authors and is distributed
-under the MIT License.
+This unofficial fork of [patlux/pi-chatgpt-limit](https://github.com/patlux/pi-chatgpt-limit) uses the package name `@erathaowl/pi-chatgpt-limit`. The original authors retain their copyright.
