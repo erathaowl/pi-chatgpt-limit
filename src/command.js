@@ -456,10 +456,12 @@ function usagePaceLine(weekly, config, theme, fallback) {
     const waitMs = Math.round((pace / 100) * weekly.windowSeconds * 1000)
     const minutes = Math.floor(waitMs / 60000)
     const hours = Math.floor(minutes / 60)
-    const wait =
-      hours >= 24
-        ? `${Math.floor(hours / 24)}g ${hours % 24}h`
-        : `${hours}h ${minutes % 60}m`
+    const days = Math.floor(hours / 24)
+    const parts = []
+    if (days) parts.push(`${days}g`)
+    if (hours % 24) parts.push(`${hours % 24}h`)
+    if (!days && minutes % 60) parts.push(`${minutes % 60}m`)
+    const wait = parts.join(" ")
     line += `debit from ${percent(target)}: ${wait})`
   }
 
