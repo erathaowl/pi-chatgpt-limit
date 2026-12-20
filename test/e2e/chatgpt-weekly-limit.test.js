@@ -200,6 +200,10 @@ test("pi --chatgpt-limit-usage prints one report without starting a conversation
     const request = globalThis.fetch
     globalThis.fetch = (url, options) => {
       if (String(url) !== process.env.CHATGPT_BASE_URL + "/wham/usage") process.exit(91)
+      // A forced process.exit() skips beforeExit and can crash libuv on Windows.
+      let drained = false
+      process.once("beforeExit", () => { drained = true })
+      process.once("exit", () => { if (!drained) process.exitCode = 92 })
       return request(url, options)
     }
     if (process.env.TEST_TTY === "1") Object.defineProperty(process.stdout, "isTTY", { value: true })
@@ -250,6 +254,7 @@ test("pi --chatgpt-limit-usage prints one report without starting a conversation
   assert.ok(plain.stdout.endsWith(`endpoint: ${server.baseUrl}/wham/usage\n`))
   const colored = await run(flag, true)
   assert.equal(colored.code, 0, colored.stderr)
+  assert.equal(colored.stderr, "")
   assert.match(colored.stdout, /\x1b\[22;37mweekly: 42%/)
   assert.match(stripAnsi(colored.stdout), /^provider: openai-codex/)
   fail = true

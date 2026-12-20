@@ -89,7 +89,10 @@ export async function fetchUsage(apiKey) {
       headers,
       signal: AbortSignal.timeout(15000),
     })
-    if (!response.ok) return undefined
+    if (!response.ok) {
+      await response.body?.cancel()
+      return undefined
+    }
 
     const snapshot = parseUsageSnapshot(await response.json())
     if (!snapshot.email && tokenMetadata.email)

@@ -28,9 +28,19 @@ async function getApiKey() {
   }
 }
 
+function finish(code) {
+  process.exitCode = code
+  // Keep Pi's factory pending while Node drains I/O. Forcing exit just after
+  // fetch can crash libuv on Windows. Only fall back if another extension
+  // keeps the event loop alive.
+  return new Promise(() => {
+    setTimeout(() => process.exit(code), 1000).unref()
+  })
+}
+
 function fail(message) {
   writeFileSync(process.stderr.fd, `${message}\n`)
-  process.exit(1)
+  return finish(1)
 }
 
 async function printUsage() {
@@ -45,9 +55,9 @@ async function printUsage() {
     const report = formatUsageReport(details, theme)
     // Pi redirects stdout.write to stderr during startup. Flush the descriptor before exiting.
     writeFileSync(process.stdout.fd, `${report}${theme ? "\x1b[0m" : ""}\n`)
-    process.exit(0)
+    return finish(0)
   } catch {
-    fail("Could not load ChatGPT usage limits.")
+    return fail("Could not load ChatGPT usage limits.")
   }
 }
 
