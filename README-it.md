@@ -112,8 +112,8 @@ L’esempio mantiene solo il totale dei token e il contesto tra i campi standard
   "displayMode": "used",
   "footerPosition": "second",
   "usageDetailsPaceStyle": "dimmed",
-  "usageDetailsPaceReserveColor": "#254131",
-  "usageDetailsPaceDebitColor": "#5b282a",
+  "usageDetailsPaceReserveColor": "#65b386",
+  "usageDetailsPaceDebitColor": "#f14c4c",
   "standardFooter": {
     "mode": "custom",
     "showForOtherProviders": false,

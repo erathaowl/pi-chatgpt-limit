@@ -33,8 +33,8 @@ export const DEFAULT_FOOTER_CONFIG = {
   displayMode: "used",
   footerPosition: "second",
   usageDetailsPaceStyle: "dimmed",
-  usageDetailsPaceReserveColor: "#254131",
-  usageDetailsPaceDebitColor: "#5b282a",
+  usageDetailsPaceReserveColor: "#65b386",
+  usageDetailsPaceDebitColor: "#f14c4c",
   standardFooter: { ...DEFAULT_STANDARD_FOOTER_CONFIG },
 }
 
