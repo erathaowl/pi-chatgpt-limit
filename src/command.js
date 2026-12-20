@@ -470,6 +470,10 @@ function usagePaceLine(weekly, config, theme, fallback) {
     pace < 0
       ? config.usageDetailsPaceReserveColor
       : config.usageDetailsPaceDebitColor
+  if (color.startsWith("#")) {
+    const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+    return `\x1b[22;38;2;${rgb.join(";")}m${line}\x1b[22;39m`
+  }
   return `\x1b[22;2;${PACE_COLORS[color]}m${line}\x1b[22;39m`
 }
 

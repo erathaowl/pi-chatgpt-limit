@@ -1451,7 +1451,7 @@ ${expectBlock("Configure footer display mode")}`,
     assert.match(output, /\x1b\[22;37m5-hour: 25% used/)
     assert.match(output, /\x1b\[22;37mweekly: 42% used/)
     assert.doesNotMatch(output, /\x1b\[22;37mpace:/)
-    assert.match(output, /\x1b\[22;2;32mpace:/)
+    assert.match(output, /\x1b\[22;38;2;37;65;49mpace:/)
     assert.match(stripAnsi(output), /pace: 42% \(29\.4% of reserve to 71\.4%\)/)
     assert.ok(server.requests.length > 0)
   } finally {
@@ -1490,12 +1490,15 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
     },
   }
   await handler("", ctx)
-  assert.equal(row, "\x1b[22;2;32mpace: 20% (30% of reserve to 50%)\x1b[22;39m")
+  assert.equal(
+    row,
+    "\x1b[22;38;2;37;65;49mpace: 20% (30% of reserve to 50%)\x1b[22;39m",
+  )
   weekly.usedPercent = 60
   await handler("", ctx)
   assert.equal(
     row,
-    "\x1b[22;2;31mpace: 60% (10% of debit from 50%: 16h 48m)\x1b[22;39m",
+    "\x1b[22;38;2;91;40;42mpace: 60% (10% of debit from 50%: 16h 48m)\x1b[22;39m",
   )
   ctx.mode = "rpc"
   await handler("", ctx)
@@ -1540,7 +1543,7 @@ test("usage pace shows weekly target, wait and configurable dim colors", async (
   assert.equal(
     normalizeFooterConfig({ usageDetailsPaceDebitColor: "invalid" })
       .usageDetailsPaceDebitColor,
-    "red",
+    "#5b282a",
   )
 })
 

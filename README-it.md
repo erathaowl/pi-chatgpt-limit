@@ -39,11 +39,11 @@ Entrambe le viste riportano provider, piano, eventuale email, percentuali consum
 
 La quota prevista corrisponde alla percentuale di tempo trascorso nella finestra settimanale. L’estensione ricava l’inizio della finestra dalla data del reset e dalla durata. Sottraendo la quota prevista dal consumo effettivo ottieni lo scarto in punti percentuali. A metà settimana la quota prevista è il 50%.
 
-| `/chatgpt-limit-usage`                       | Significato                                                                                                |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `pace: 20% (30% of reserve to 50%)`          | Verde attenuato. Hai consumato il 20% e hai 30 punti di margine rispetto al valore previsto.               |
-| `pace: 60% (10% of debit from 50%: 16h 48m)` | Rosso attenuato. Hai superato di 10 punti la quota prevista. A consumo fermo tornerai in pari tra 16h 48m. |
-| `pace: 0% (on pace)`                         | Lo scarto assoluto è inferiore a 0,1 punti. Qui lo 0% indica lo scarto.                                    |
+| `/chatgpt-limit-usage`                       | Significato                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pace: 20% (30% of reserve to 50%)`          | Verde scuro. Hai consumato il 20% e hai 30 punti di margine rispetto al valore previsto.               |
+| `pace: 60% (10% of debit from 50%: 16h 48m)` | Rosso scuro. Hai superato di 10 punti la quota prevista. A consumo fermo tornerai in pari tra 16h 48m. |
+| `pace: 0% (on pace)`                         | Lo scarto assoluto è inferiore a 0,1 punti. Qui lo 0% indica lo scarto.                                |
 
 Il calcolo moltiplica lo scarto senza arrotondamenti per la durata della finestra e divide per 100. Ad esempio il 10% di 168 ore equivale a 16h 48m. Sotto le 24 ore la visualizzazione tronca i secondi, da 24 ore in poi tronca anche i minuti. Omette le unità a zero (`20m`, `21h`, `1g`). Con 31 punti di debito vedrai `2g 4h`. L’orario del reset resta invariato.
 
@@ -112,8 +112,8 @@ L’esempio mantiene solo il totale dei token e il contesto tra i campi standard
   "displayMode": "used",
   "footerPosition": "second",
   "usageDetailsPaceStyle": "dimmed",
-  "usageDetailsPaceReserveColor": "green",
-  "usageDetailsPaceDebitColor": "red",
+  "usageDetailsPaceReserveColor": "#254131",
+  "usageDetailsPaceDebitColor": "#5b282a",
   "standardFooter": {
     "mode": "custom",
     "showForOtherProviders": false,
@@ -135,7 +135,7 @@ L’esempio mantiene solo il totale dei token e il contesto tra i campi standard
 }
 ```
 
-Modifica `usageDetailsPaceStyle` nel file scegliendo `dimmed` o `white` per i casi di parità o di dati mancanti. `usageDetailsPaceReserveColor` e `usageDetailsPaceDebitColor` usano colori attenuati nel terminale. Entrambe accettano `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `white`. L’output RPC usa testo semplice.
+Modifica `usageDetailsPaceStyle` nel file scegliendo `dimmed` o `white` per i casi di parità o di dati mancanti. `usageDetailsPaceReserveColor` e `usageDetailsPaceDebitColor` accettano valori `#RRGGBB` o colori ANSI attenuati: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `white`. L’output RPC usa testo semplice.
 
 ## Aggiornamento e risoluzione dei problemi
 

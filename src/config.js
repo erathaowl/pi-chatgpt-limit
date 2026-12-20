@@ -52,7 +52,8 @@ export const PACE_COLORS = {
 }
 
 function paceColor(value, fallback) {
-  return typeof value === "string" && Object.hasOwn(PACE_COLORS, value)
+  return typeof value === "string" &&
+    (Object.hasOwn(PACE_COLORS, value) || /^#[0-9a-f]{6}$/i.test(value))
     ? value
     : fallback
 }

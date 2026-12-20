@@ -39,11 +39,11 @@ Both detail views include the provider, plan, email if available, usage and rema
 
 The target is the fraction of the weekly window that has elapsed. The extension derives the start from the reset timestamp and window length. Subtract the target from actual usage to get the gap in percentage points. Halfway through a week the target is 50%.
 
-| `/chatgpt-limit-usage`                       | Interpretation                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `pace: 20% (30% of reserve to 50%)`          | Dim green. You have used 20%, leaving 30 points of headroom against the target.                 |
-| `pace: 60% (10% of debit from 50%: 16h 48m)` | Dim red. You are 10 points over target. At zero further usage the target catches up in 16h 48m. |
-| `pace: 0% (on pace)`                         | The absolute gap is below 0.1 points. Here 0% describes the gap.                                |
+| `/chatgpt-limit-usage`                       | Interpretation                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pace: 20% (30% of reserve to 50%)`          | Dark green. You have used 20%, leaving 30 points of headroom against the target.                 |
+| `pace: 60% (10% of debit from 50%: 16h 48m)` | Dark red. You are 10 points over target. At zero further usage the target catches up in 16h 48m. |
+| `pace: 0% (on pace)`                         | The absolute gap is below 0.1 points. Here 0% describes the gap.                                 |
 
 The wait uses the unrounded gap multiplied by the window duration and divided by 100. For example, 10% of 168 hours is 16h 48m. The display drops seconds below 24 hours and minutes from 24 hours onward. Zero units disappear (`20m`, `21h`, `1g`). A 31-point gap gives `2g 4h`. The actual reset time stays the same.
 
@@ -112,8 +112,8 @@ The following example keeps only total tokens and context in the standard fields
   "displayMode": "used",
   "footerPosition": "second",
   "usageDetailsPaceStyle": "dimmed",
-  "usageDetailsPaceReserveColor": "green",
-  "usageDetailsPaceDebitColor": "red",
+  "usageDetailsPaceReserveColor": "#254131",
+  "usageDetailsPaceDebitColor": "#5b282a",
   "standardFooter": {
     "mode": "custom",
     "showForOtherProviders": false,
@@ -135,7 +135,7 @@ The following example keeps only total tokens and context in the standard fields
 }
 ```
 
-Edit `usageDetailsPaceStyle` in the file to use `dimmed` or `white` for on-pace and unavailable readings. `usageDetailsPaceReserveColor` and `usageDetailsPaceDebitColor` use dim intensity in the terminal. Each accepts `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`. RPC output is plain text.
+Edit `usageDetailsPaceStyle` in the file to use `dimmed` or `white` for on-pace and unavailable readings. `usageDetailsPaceReserveColor` and `usageDetailsPaceDebitColor` accept `#RRGGBB` values or dimmed ANSI colors: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`. RPC output is plain text.
 
 ## Refresh and troubleshooting
 
