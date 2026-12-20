@@ -34,6 +34,19 @@ declare module "@earendil-works/pi-ai" {
 declare module "@earendil-works/pi-coding-agent" {
   import type { AssistantMessage } from "@earendil-works/pi-ai"
 
+  export class AuthStorage {
+    static create(): AuthStorage
+    getApiKey(provider: string): Promise<string | undefined>
+  }
+
+  export class ModelRuntime {
+    static create(options: { refreshOnCreate: boolean }): Promise<ModelRuntime>
+    getAuth(
+      provider: string,
+    ): Promise<{ auth: { apiKey?: string } } | undefined>
+    settleCredentialWrites(): Promise<void>
+  }
+
   export interface Theme {
     fg(color: string, text: string): string
     bold(text: string): string

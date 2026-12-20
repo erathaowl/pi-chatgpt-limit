@@ -35,6 +35,22 @@ Esempio con percorso e branch sulla prima riga, statistiche e quota sulla second
 
 Entrambe le viste riportano provider, piano, eventuale email, percentuali consumate e residue, tempo ai reset, ora dell’aggiornamento, impostazioni delle quote ed endpoint. Oscura i dati dell’account prima di condividere schermate.
 
+## Consumi dalla shell
+
+Dopo aver effettuato l’accesso a `openai-codex` con `/login` in Pi, esegui il comando senza altri argomenti:
+
+```bash
+pi --chatgpt-limit-usage
+```
+
+Il comando stampa il resoconto di `/chatgpt-limit-usage` e termina senza aprire la TUI, salvare una conversazione o interrogare un LLM. Usa le credenziali `openai-codex` salvate in Pi e le impostazioni globali del piè di pagina. Nel terminale usa colori ANSI anziché un tema personalizzato di Pi. Con pipe o reindirizzamento su file produce testo semplice. In caso di successo restituisce `0`; in caso di errore scrive su stderr e restituisce `1`.
+
+Alias facoltativo per la shell:
+
+```bash
+alias pi-usage='pi --chatgpt-limit-usage'
+```
+
 ## Ritmo di consumo settimanale
 
 La quota prevista corrisponde alla percentuale di tempo trascorso nella finestra settimanale. L’estensione ricava l’inizio della finestra dalla data del reset e dalla durata. Sottraendo la quota prevista dal consumo effettivo ottieni lo scarto in punti percentuali. A metà settimana la quota prevista è il 50%.

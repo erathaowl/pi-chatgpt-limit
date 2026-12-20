@@ -68,9 +68,15 @@ export async function updateUsage(ctx, state) {
     return undefined
   }
 
-  const tokenMetadata = getTokenMetadata(auth.apiKey)
+  state.usageSnapshot = await fetchUsage(auth.apiKey)
+  state.requestRender()
+  return state.usageSnapshot
+}
+
+export async function fetchUsage(apiKey) {
+  const tokenMetadata = getTokenMetadata(apiKey)
   const headers = {
-    Authorization: `Bearer ${auth.apiKey}`,
+    Authorization: `Bearer ${apiKey}`,
     Accept: "application/json",
     "User-Agent": "pi-chatgpt-weekly-limit",
     ...(tokenMetadata.accountId
@@ -83,22 +89,15 @@ export async function updateUsage(ctx, state) {
       headers,
       signal: AbortSignal.timeout(15000),
     })
-    if (!response.ok) {
-      state.usageSnapshot = undefined
-      state.requestRender()
-      return undefined
-    }
+    if (!response.ok) return undefined
 
-    state.usageSnapshot = parseUsageSnapshot(await response.json())
-    if (!state.usageSnapshot.email && tokenMetadata.email)
-      state.usageSnapshot.email = tokenMetadata.email
-    if (!state.usageSnapshot.planType && tokenMetadata.planType)
-      state.usageSnapshot.planType = tokenMetadata.planType
-    state.requestRender()
-    return state.usageSnapshot
+    const snapshot = parseUsageSnapshot(await response.json())
+    if (!snapshot.email && tokenMetadata.email)
+      snapshot.email = tokenMetadata.email
+    if (!snapshot.planType && tokenMetadata.planType)
+      snapshot.planType = tokenMetadata.planType
+    return snapshot
   } catch {
-    state.usageSnapshot = undefined
-    state.requestRender()
     return undefined
   }
 }

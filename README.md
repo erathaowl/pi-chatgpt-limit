@@ -35,6 +35,22 @@ Example with path and branch on the first line, statistics and quota on the seco
 
 Both detail views include the provider, plan, email if available, usage and remaining percentages, time to each reset, fetch time, quota settings and endpoint. Hide account details before sharing screenshots.
 
+## Usage from the shell
+
+After signing in to `openai-codex` with `/login` in Pi, run the flag on its own:
+
+```bash
+pi --chatgpt-limit-usage
+```
+
+This prints the `/chatgpt-limit-usage` report and exits without opening the TUI, saving a conversation or calling an LLM. It uses Pi’s saved `openai-codex` credentials and global footer settings. Terminal output uses ANSI colors rather than a custom Pi theme. Pipes and redirected files receive plain text. Success returns `0`; errors go to stderr and return `1`.
+
+Optional shell alias:
+
+```bash
+alias pi-usage='pi --chatgpt-limit-usage'
+```
+
 ## Weekly pace
 
 The target is the fraction of the weekly window that has elapsed. The extension derives the start from the reset timestamp and window length. Subtract the target from actual usage to get the gap in percentage points. Halfway through a week the target is 50%.

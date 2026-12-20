@@ -425,13 +425,14 @@ async function loadUsageDetails(ctx, state, queueUpdate) {
     return
   }
 
+  return usageDetails(snapshot, ctx.model?.provider, state.footerConfig)
+}
+
+export function usageDetails(snapshot, provider, config) {
   return {
-    lines: buildUsageDetails(
-      snapshot,
-      ctx.model?.provider,
-      describeFooterConfig(state.footerConfig),
-    ),
+    lines: buildUsageDetails(snapshot, provider, describeFooterConfig(config)),
     snapshot,
+    config,
   }
 }
 
@@ -488,34 +489,32 @@ export function registerChatGptLimitUsageCommand(pi, state, queueUpdate) {
           ctx.mode === "tui" ||
           (ctx.mode == null && ctx.hasUI && process.stdout.isTTY)
         const theme = tui ? ctx.ui.theme : undefined
-        const lines = details.lines.map((line) => {
-          if (line.startsWith("pace: ")) {
-            return usagePaceLine(
-              details.snapshot.weekly,
-              state.footerConfig,
-              theme,
-              line,
-            )
-          }
-          if (!theme) return line
-
-          const isFiveHour = line.startsWith("5-hour: ")
-          const isWeekly = line.startsWith("weekly: ")
-          if (isFiveHour || isWeekly) {
-            const window = isFiveHour
-              ? details.snapshot.fiveHour
-              : details.snapshot.weekly
-            const color = getUsageColor(window)
-            return color
-              ? `\x1b[22;39m${theme.fg(color, line)}`
-              : `\x1b[22;37m${line}`
-          }
-          return theme.fg("dim", line)
-        })
-        ctx.ui.notify(lines.join("\n"), "info")
+        ctx.ui.notify(formatUsageReport(details, theme), "info")
       }
     },
   })
+}
+
+export function formatUsageReport({ lines, snapshot, config }, theme) {
+  return lines
+    .map((line) => {
+      if (line.startsWith("pace: ")) {
+        return usagePaceLine(snapshot.weekly, config, theme, line)
+      }
+      if (!theme) return line
+
+      const isFiveHour = line.startsWith("5-hour: ")
+      const isWeekly = line.startsWith("weekly: ")
+      if (isFiveHour || isWeekly) {
+        const window = isFiveHour ? snapshot.fiveHour : snapshot.weekly
+        const color = getUsageColor(window)
+        return color
+          ? `\x1b[22;39m${theme.fg(color, line)}`
+          : `\x1b[22;37m${line}`
+      }
+      return theme.fg("dim", line)
+    })
+    .join("\n")
 }
 
 export function registerChatGptLimitCommand(pi, state, queueUpdate) {

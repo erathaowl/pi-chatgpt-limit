@@ -109,7 +109,7 @@ function getConfigPath() {
   return join(agentDir, CONFIG_FILE_NAME)
 }
 
-async function readGlobalFooterConfig() {
+export async function readGlobalFooterConfig() {
   try {
     return normalizeFooterConfig(
       JSON.parse(await readFile(getConfigPath(), "utf8")),

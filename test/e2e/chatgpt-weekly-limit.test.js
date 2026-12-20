@@ -2,7 +2,14 @@ import assert from "node:assert/strict"
 import { spawn, spawnSync } from "node:child_process"
 import { once } from "node:events"
 import { existsSync } from "node:fs"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises"
 import http from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -153,6 +160,118 @@ function stripAnsi(value) {
     .replace(/\x1B\][^\x07]*(?:\x07|\x1B\\)/g, "")
     .replace(/\x1B\[[0-?]*[ -/]*[@-~]/g, "")
 }
+
+test("pi --chatgpt-limit-usage prints one report without starting a conversation", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "pi-usage-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const sessions = join(dir, "sessions")
+  await mkdir(sessions)
+  await writeFile(
+    join(dir, "settings.json"),
+    JSON.stringify({ extensions: [EXTENSION_PATH] }),
+  )
+  const token = fakeJwt({
+    "https://api.openai.com/profile": { email: "user@example.com" },
+  })
+  await writeFile(
+    join(dir, "auth.json"),
+    JSON.stringify({
+      "openai-codex": {
+        type: "oauth",
+        access: token,
+        refresh: "mock",
+        expires: Date.now() + 3600000,
+        accountId: "mock",
+      },
+    }),
+  )
+  let fail = false
+  const server = await startUsageServer((_req, res) => {
+    if (fail) return res.writeHead(503).end()
+    sendUsageResponse(res, { planType: "pro" })
+  })
+  t.after(server.close)
+
+  // Fail even if Pi catches an unexpected inference request internally.
+  const guard = join(dir, "guard.cjs")
+  await writeFile(
+    guard,
+    `
+    const request = globalThis.fetch
+    globalThis.fetch = (url, options) => {
+      if (String(url) !== process.env.CHATGPT_BASE_URL + "/wham/usage") process.exit(91)
+      return request(url, options)
+    }
+    if (process.env.TEST_TTY === "1") Object.defineProperty(process.stdout, "isTTY", { value: true })
+  `,
+  )
+  async function run(arg, tty = false) {
+    const windows = process.platform === "win32"
+    const child = spawn(
+      windows ? "cmd.exe" : "pi",
+      windows ? ["/d", "/c", "pi", arg] : [arg],
+      {
+        timeout: 15000,
+        env: {
+          ...process.env,
+          PI_CODING_AGENT_DIR: dir,
+          PI_CODING_AGENT_SESSION_DIR: sessions,
+          PI_OFFLINE: "1",
+          CHATGPT_BASE_URL: server.baseUrl,
+          NODE_OPTIONS: `--require="${guard.replaceAll("\\", "/")}"`,
+          TEST_TTY: tty ? "1" : "0",
+        },
+      },
+    )
+    let stdout = ""
+    let stderr = ""
+    child.stdout.on("data", (data) => (stdout += data))
+    child.stderr.on("data", (data) => (stderr += data))
+    child.stdin.end()
+    const [code] = await once(child, "close")
+    return { code, stdout, stderr }
+  }
+
+  const flag = "--chatgpt-limit-usage"
+  const help = await run("--help")
+  assert.equal(help.code, 0, help.stderr)
+  assert.match(stripAnsi(help.stdout), /--chatgpt-limit-usage\s+Print ChatGPT/)
+  const plain = await run(flag)
+  assert.equal(plain.code, 0, plain.stderr)
+  assert.equal(plain.stderr, "")
+  assert.equal(plain.stdout, stripAnsi(plain.stdout))
+  assert.match(
+    plain.stdout,
+    /^provider: openai-codex\nplan: pro\nemail: user@example.com\n/,
+  )
+  assert.match(plain.stdout, /5-hour: 25% used, 75% left, resets in /)
+  assert.match(plain.stdout, /weekly: 42% used, 58% left, resets in /)
+  assert.match(plain.stdout, /pace: 42% \(29.4% of reserve to 71.4%\)/)
+  assert.ok(plain.stdout.endsWith(`endpoint: ${server.baseUrl}/wham/usage\n`))
+  const colored = await run(flag, true)
+  assert.equal(colored.code, 0, colored.stderr)
+  assert.match(colored.stdout, /\x1b\[22;37mweekly: 42%/)
+  assert.match(stripAnsi(colored.stdout), /^provider: openai-codex/)
+  fail = true
+  const error = await run(flag)
+  assert.equal(error.code, 1)
+  assert.equal(error.stdout, "")
+  assert.match(error.stderr, /Could not load ChatGPT usage limits/)
+  await writeFile(join(dir, "auth.json"), "{}")
+  const signedOut = await run(flag)
+  assert.equal(signedOut.code, 1)
+  assert.equal(signedOut.stdout, "")
+  assert.match(signedOut.stderr, /\/login/)
+  assert.deepEqual(
+    server.requests.map(({ url }) => url),
+    Array(3).fill("/backend-api/wham/usage"),
+  )
+  const paths = await readdir(sessions, { recursive: true })
+  assert.deepEqual(
+    paths.filter((path) => path.endsWith(".jsonl")),
+    [],
+  )
+})
 
 function buildPiArgs(apiKey) {
   return [
